@@ -1,0 +1,93 @@
+plugins {
+  alias(libs.plugins.kotlin.jvm)
+  id 'java-gradle-plugin'
+  alias(libs.plugins.ktfmt)
+  alias(libs.plugins.plugin.publish)
+  alias(libs.plugins.vanniktech.publish)
+}
+
+group = 'com.fueledbycaffeine'
+version = VERSION_NAME
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  implementation libs.okhttp
+  testImplementation gradleTestKit()
+  testImplementation libs.okhttp.mockwebserver
+  testImplementation libs.okhttp.tls
+  testImplementation libs.junit.jupiter
+  testRuntimeOnly libs.junit.platform.launcher
+}
+
+gradlePlugin {
+  vcsUrl = 'https://github.com/joshfriend/gmaven-rules'
+  website = 'https://github.com/joshfriend/gmaven-rules'
+  plugins {
+    googleMavenExclusive {
+      id = 'com.fueledbycaffeine.google-maven-exclusive'
+      implementationClass = 'com.fueledbycaffeine.gmavenrules.GmavenRulesPlugin'
+      displayName = 'Google Maven Exclusive Routing'
+      description = "Routes Google Maven artifacts exclusively to Google's Maven repository."
+      tags = ['repositories', 'dependencies', 'google', 'maven']
+    }
+  }
+}
+
+['apiElements', 'runtimeElements'].each { configurationName ->
+  configurations.named(configurationName).configure {
+    attributes {
+      attribute(
+        GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE,
+        objects.named(GradlePluginApiVersion, libs.versions.minGradle.get())
+      )
+    }
+  }
+}
+
+mavenPublishing {
+  publishToMavenCentral(true)
+  if (providers.gradleProperty('signingInMemoryKey').isPresent()) {
+    signAllPublications()
+  }
+
+  pom {
+    name = 'Google Maven Exclusive Routing Gradle plugin'
+    description = "A Gradle settings plugin that routes Google Maven artifacts exclusively to Google's Maven repository"
+    inceptionYear = '2026'
+    url = 'https://github.com/joshfriend/gmaven-rules/'
+    licenses {
+      license {
+        name = 'MIT License'
+        url = 'https://choosealicense.com/licenses/mit/'
+        distribution = 'https://choosealicense.com/licenses/mit/'
+      }
+    }
+    developers {
+      developer {
+        id = 'joshfriend'
+        name = 'Josh Friend'
+        url = 'https://github.com/joshfriend/'
+      }
+    }
+    scm {
+      url = 'https://github.com/joshfriend/gmaven-rules/'
+      connection = 'scm:git:git://github.com/joshfriend/gmaven-rules.git'
+      developerConnection = 'scm:git:ssh://git@github.com/joshfriend/gmaven-rules.git'
+    }
+  }
+}
+
+kotlin {
+  jvmToolchain(17)
+}
+
+ktfmt {
+  googleStyle()
+}
+
+tasks.withType(Test).configureEach {
+  useJUnitPlatform()
+}
